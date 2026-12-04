@@ -1,0 +1,257 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+\usepackage{statcourse}
+\usepackage{times}
+\usepackage{epsfig}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+
+% Include other packages here, before hyperref.
+
+% If you comment hyperref and then uncomment it, you should delete
+% egpaper.aux before re-running latex.  (Or just hit 'q' on the first latex
+% run, let it finish, and you should be clear).
+\usepackage[breaklinks=true,bookmarks=false]{hyperref}
+
+
+\statcoursefinalcopy
+
+
+\setcounter{page}{1}
+\begin{document}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% DO NOT EDIT ANYTHING ABOVE THIS LINE
+% EXCEPT IF YOU LIKE TO USE ADDITIONAL PACKAGES
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+
+%%%%%%%%% TITLE
+\title{\LaTeX  Template for DTSC 3070 Project Report (replace with your project title)}
+
+\author{Your Name\\
+{\tt\small firstauthor@xula.edu (replace your xula email)}
+%\and
+%Second Author\\
+%{\tt\small secondauthor@wisc.edu}
+%\and
+%Third Author\\
+%{\tt\small thirdauthor@wisc.edu}
+}
+
+\maketitle
+%\thispagestyle{empty}
+
+
+
+% MAIN ARTICLE GOES BELOW
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+%%%%%%%%% ABSTRACT
+\begin{abstract}
+   The abstract for your project goes here. The length of the abstract
+   should be between 200-250 words. 
+\end{abstract}
+
+%%%%%%%%% BODY TEXT
+
+%-------------------------------------------------
+\section{Introduction}
+%-------------------------------------------------
+
+\noindent\textit{Recommended length: 1/2 to 1 pages.}\vspace{1cm}
+
+For the report, the same rules and guidelines apply as for the proposal. This is an example of a citation \cite{Raschka2020PythonTrends}; if you use the "cite{}" function in LaTeX, the References section will be created automatically at the end of the document. Please read through the project proposal documents for a refresher on how to use citations and figures properly.
+
+Note that the sections for this report are different, and some additional information is contained in this template document, so please read it carefully before you start writing.
+
+This is an example of a mathematical equation:
+
+$$f(\mathbf{x}; \mathbf{w}) = \sum_{i=1}^{n} w_ix_i.$$
+
+This is a mathematical expression, $h(\mathbf{x}) = \hat{y}$ formatted in text. 
+
+The project report should be 6-8 pages long (not counting references)
+and should contain the sections that are already provided in this paper. Please
+check out the text in these sections for further information.
+
+\vspace{0.5 cm}
+
+\noindent\textit{Instructions: For this section }\vspace{1cm}
+
+Explain the problem and why it is important. Discuss your motivation for pursuing this problem. Give some background about the project. Clearly state what the input and output is. Be very explicit about it.  “The input to our algorithm is an {image, amplitude, patient age,rainfall measurements, grayscale video, etc.}. We then use a {SVM, neural network, linear regression, etc.} to output a predicted {age, stock price, cancer type, music genre, etc.}.” This is very important since different person(s)/team have different inputs/outputs spanning different
+application domains. Being explicit about this makes it easier for readers. Include the holistic picture of the project.
+
+
+
+\subsection{Subsection}
+
+You can use paragraphs or subsections to further structure your
+main sections. This is an example of a subsection.
+
+\paragraph{This is a paragraph title.} This is an example of a paragraph.
+
+Ideally, your report should contain all the major sections provided in this report template.  
+
+If you do not need subsection simply delete this subsection from the report.
+
+
+
+
+%-------------------------------------------------
+\section{Related Work}
+%-------------------------------------------------
+
+\noindent\textit{Recommended length: 1/2 to 1 pages.}\vspace{1cm}
+
+Related work should be discussed here. This should be a short (1/2 to 1 page) discussion of work (from research papers and articles) that explored similar questions. For example, if you plan to predict COVID-19 from chest X-ray images, discuss previous work that was about a similar project. If the focus of your project is on analyzing the behavior of certain machine learning on a variety of different datasets, and the comparison itself (rather application) is the focus of your paper, discuss other papers that analyzed different algorithms.
+
+
+\vspace{0.5 cm}
+
+\noindent\textit{Instructions: For this section }\vspace{1cm}
+
+You should find existing papers/literature, group them into categories based on their approaches, and discuss their strengths and weaknesses, as well as how they are similar to and differ from your work. In your opinion, which approaches were clever/good? What is the state of-the-art? You should aim to have at least 5 references in the related work. Include previous attempts by others at your problem, previous technical methods, or previous learning algorithms. Google Scholar is very useful for this: https://scholar.google.com/ (you
+can click “cite” and it generates MLA, APA, BibTeX, etc.). Pay attention on the process citing the paper.
+
+
+
+
+
+%-------------------------------------------------
+\section{Proposed Method}
+%-------------------------------------------------
+
+\noindent\textit{Recommended length: 1 to 2 pages.}\vspace{1cm}
+
+Describe the method(s) you are proposing, developing, or using. Most students will not propose new or modified machine learning methods or algorithms. In this case, describe how the main algorithms you are using work. This may include mathematical details.
+
+
+\vspace{0.5 cm}
+
+\noindent\textit{Instructions: For this section }\vspace{1cm}
+
+Describe your learning algorithms, proposed algorithm(s), or theoretical proof(s). Make sure to include relevant mathematical notation if any. It is okay to use formulas or conceptual understanding from the lecture notes. For each algorithm, give a short
+description (max. 1 paragraph) of how it works. Again, I am looking for your understanding of how these machine learning algorithms works.
+
+%-------------------------------------------------
+\section{Experiments}
+%-------------------------------------------------
+
+\noindent\textit{Recommended length: 1/2 to 1 pages.}\vspace{1cm}
+
+Describe the experiments you performed to address specific questions. This includes information about the dataset and software, which are listed as subsections below. Please do not remove these subsections.
+
+\subsection{Dataset}
+
+Briefly describe your dataset in a separate subsection. Describe your dataset: how many training/validation/test examples do you have?  where you obtained your dataset from. Depending on available space, show some examples from your dataset. You should also talk about the features you used. If you extracted features
+using dimensionality reduction or feature extraction techniques; make sure to talk about it. Try to include examples of your data in the report (e.g. include an image, show a waveform, schematic diagram etc.).
+
+
+Table \ref{tab:some-table} shows an example for formatting a table.
+
+\begin{table}
+\begin{center}
+\begin{tabular}{|l|c|}
+\hline
+Method & Accuracy \\
+\hline\hline
+Method 1 & $70 \pm 3$ \% \\
+ Method 2 & $76 \pm 3$ \% \\
+\hline
+\end{tabular}
+\end{center}
+\label{tab:some-table}
+\caption{This is an example of a table.}
+\end{table}
+
+\vspace{0.5 cm}
+
+\noindent\textit{Instructions: For this section }\vspace{1cm}
+
+Is there any pre-processing you did? What about normalization or data augmentation? Data Visualizations: are very important as they are the quickest way to know the data and the patterns — if they even exist or not. Your data may have thousands of features and even more instances. It is not possible to analyze the numeric data for all of them. Basically we are visualizing the data through different graph like (word cloud, bar,histogram, circle, box plot etc) based on the requirement of the data set. At the end, explain the produced graph in precise way with respect to the context.
+
+
+
+
+\subsection{Software}
+
+Briefly list (and cite) software (architecture, platform )you used. 
+
+\subsection{Hardware}
+
+If relevant, list hardware resources you used.
+
+
+
+
+
+
+
+
+
+
+
+
+%-------------------------------------------------
+\section{Results and Discussion}
+%-------------------------------------------------
+
+\noindent\textit{Recommended length: 2 to 3 pages.}\vspace{1cm}
+
+Describe the results you obtained from the experiments and interpret them.
+Optionally, you could split "Results and Discussion" into two separate
+sections, but it is often easier to present the results and discuss them at the same time. In this section, you will likely want to create several subsections that address your specific research questions. 
+
+
+\vspace{0.5cm}
+
+\noindent\textit{Instructions: For this section}\vspace{1cm}
+
+Before you list your results, make sure to list and explain what your primary metrics are: accuracy, precision, AUC, etc. Provide equations for the metrics if necessary. For results, you want to have a mixture of tables and plots. If you are solving a classification
+problem, you should include a confusion matrix or AUC/AUPRC curves. Include performance metrics such as precision, recall, and accuracy. For regression problems, state the average error. You should have both quantitative and qualitative results. Explain whether you think you have over fit to your training set and what, if anything, you
+did to mitigate that. Make sure to discuss the figures/tables in your main text throughout this section. Your plots should include legends, axis labels, and have font sizes that are legible when printed.
+
+
+%-------------------------------------------------
+\section{Conclusions}
+%-------------------------------------------------
+
+\noindent\textit{Recommended length: 1/3 to 1/2 page.}\vspace{1cm}
+
+Describe your conclusions here. If there are any future directions, you can
+describe them here, or you can create a new section for future directions.
+
+
+
+
+\vspace{0.5cm}
+
+\noindent\textit{Instructions: For this section}\vspace{1cm}
+
+Summarize your report and reiterate key points. For future work, if you had more time, more team members, or more computational resources, what would you explore? Provide some suggestions and comments.
+
+
+%-------------------------------------------------
+\section{Acknowledgements}
+%-------------------------------------------------
+
+\noindent\textit{Recommended length: 2-4 sentences.}\vspace{1cm}
+
+List acknowledgements if any. For example, if someone provided you a dataset, or
+you used someone else's resources, this is a good place to acknowledge
+the help or support you received.
+
+
+
+
+{\small
+\bibliographystyle{ieee}
+\bibliography{bibliography.bib}
+}
+
+\end{document}

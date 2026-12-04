@@ -14,3 +14,5 @@ __pycache__/
 
 # Mac
 .DS_Store
+# Professor's course materials (keep local)
+reference/
