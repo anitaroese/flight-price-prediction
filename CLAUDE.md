@@ -5,7 +5,8 @@ DTSC 3070 Intro to Machine Learning (Dr. Nawa Raj Pokhrel), final project.
 - Guide me step by step and explain the why. I write the code myself.
 - Only write code when I explicitly ask. If I'm stuck, give hints first.
 - Review my code when I share it and flag bugs or data leakage.
-- Use first person ("I") in any text drafted for notebooks or the report.
+- Use passive voice in notebook text (e.g., "The data is split...", as in 02 and 03).
+- Use passive voice in the report too (the professor requires it).
 - For the report, give outlines and feedback on my drafts; don't write full sections unless I ask.
 
 ## Rules
@@ -28,3 +29,9 @@ DTSC 3070 Intro to Machine Learning (Dr. Nawa Raj Pokhrel), final project.
 
 ## Git
 - Commit messages use conventional prefixes: feat: (new code/features), docs: (reports, README, CLAUDE.md), fix:, refactor:, chore:.
+
+## Delegation buckets
+- I own (explain only, never write): target, split, feature choice, model choice, interpreting results, report argument.
+- I draft, you review: pipeline, grid search, evaluation, savings metric.
+- You may draft when I ask, I check: plot styling, LaTeX formatting/tables, BibTeX, git commands, debugging errors, repetitive code. Explain what you wrote.
+- After each notebook section, ask me 2 questions about it before we move on.

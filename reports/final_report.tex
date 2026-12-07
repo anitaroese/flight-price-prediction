@@ -30,10 +30,11 @@
 
 
 %%%%%%%%% TITLE
-\title{\LaTeX  Template for DTSC 3070 Project Report (replace with your project title)}
+\title{Buy Now or Wait? Predicting Flight Prices and Price Drops with Linear and
+Logistic Regression}
 
-\author{Your Name\\
-{\tt\small firstauthor@xula.edu (replace your xula email)}
+\author{Anita Roese\\
+{\tt\small aroese@xula.edu}
 %\and
 %Second Author\\
 %{\tt\small secondauthor@wisc.edu}
@@ -53,8 +54,7 @@
 
 %%%%%%%%% ABSTRACT
 \begin{abstract}
-   The abstract for your project goes here. The length of the abstract
-   should be between 200-250 words. 
+Airline fares change from day to day, so travelers often wonder whether to buy a ticket now or to wait for a lower price. In this project, two questions were studied with linear models on 3.3 million searches of six U.S. routes from the Kaggle Flight Prices dataset (April to September 2022): how well the fare of an itinerary can be predicted, and whether the same flight will be offered at a lower fare within the next 7 days. Linear and Ridge regression were used for the fare, and logistic regression for the price drop, each compared with a dummy baseline. To avoid leakage, the data was split by search date, with a gap between the training and test periods, and the hyperparameters were selected with time-series cross-validation. The best fare model, Ridge regression on the log of the fare, reached a test mean absolute error of 70.81 USD, compared with 104.29 USD for the baseline, with the route, the airline, and the season as the main factors. The price-drop classifier reached a test ROC-AUC of 0.67 and an $F_1$ score of 0.43, a modest signal, with the number of days until departure, the airline, and the current fare as the main predictors. Nevertheless, following its advice would save an average of 5.95 USD per search, 2.4 times as much as waiting at random and about 42\% of the savings possible with perfect foresight, although this is an upper bound.
 \end{abstract}
 
 %%%%%%%%% BODY TEXT
@@ -63,137 +63,126 @@
 \section{Introduction}
 %-------------------------------------------------
 
-\noindent\textit{Recommended length: 1/2 to 1 pages.}\vspace{1cm}
+Anyone who has booked a flight has faced the same decision: buy the ticket now, or wait in the hope that the price will drop. Airlines change fares constantly, using revenue management systems that respond to demand, remaining seats, competition, and the time left before departure. A traveler sees only the current price and has no way of knowing whether it will be lower tomorrow or next week. Buying too early can mean overpaying if the fare later drops, while waiting can mean paying much more as the departure date approaches. Common advice, such as ``book about six weeks ahead'' or ``always buy as early as possible'', is simple, but it ignores the details of a specific flight.
 
-For the report, the same rules and guidelines apply as for the proposal. This is an example of a citation \cite{Raschka2020PythonTrends}; if you use the "cite{}" function in LaTeX, the References section will be created automatically at the end of the document. Please read through the project proposal documents for a refresher on how to use citations and figures properly.
+The goal of this project is to test whether publicly visible information about a flight search is enough to give better advice than these rules of thumb. A large dataset of one-way itineraries found on Expedia in 2022 is used, in which the same flight is searched on many different days, so its price can be followed over time. The analysis focuses on six popular U.S. domestic routes, from short trips such as Boston to New York (LaGuardia) to cross-country flights such as Los Angeles to Boston.
 
-Note that the sections for this report are different, and some additional information is contained in this template document, so please read it carefully before you start writing.
+Two related questions are studied, each with a linear model:
 
-This is an example of a mathematical equation:
+\begin{enumerate}
+\item \textbf{How much will this flight cost?} The input to the algorithm is a flight search: the number of days until departure, the travel time, the route, the day of the week of the flight and of the search, the month of the flight, whether the flight is nonstop or basic economy, whether few seats are left, and the airline. Linear regression and Ridge regression are then used to output a \textbf{predicted total fare in USD}.
+\item \textbf{Should the traveler buy now or wait?} The input is the same flight search plus its current fare. Logistic regression is then used to output the \textbf{probability that the same flight will be offered at a lower fare within the next 7 days}, and a recommendation: ``wait'' (1) or ``buy now'' (0).
+\end{enumerate}
 
-$$f(\mathbf{x}; \mathbf{w}) = \sum_{i=1}^{n} w_ix_i.$$
-
-This is a mathematical expression, $h(\mathbf{x}) = \hat{y}$ formatted in text. 
-
-The project report should be 6-8 pages long (not counting references)
-and should contain the sections that are already provided in this paper. Please
-check out the text in these sections for further information.
-
-\vspace{0.5 cm}
-
-\noindent\textit{Instructions: For this section }\vspace{1cm}
-
-Explain the problem and why it is important. Discuss your motivation for pursuing this problem. Give some background about the project. Clearly state what the input and output is. Be very explicit about it.  “The input to our algorithm is an {image, amplitude, patient age,rainfall measurements, grayscale video, etc.}. We then use a {SVM, neural network, linear regression, etc.} to output a predicted {age, stock price, cancer type, music genre, etc.}.” This is very important since different person(s)/team have different inputs/outputs spanning different
-application domains. Being explicit about this makes it easier for readers. Include the holistic picture of the project.
-
-
-
-\subsection{Subsection}
-
-You can use paragraphs or subsections to further structure your
-main sections. This is an example of a subsection.
-
-\paragraph{This is a paragraph title.} This is an example of a paragraph.
-
-Ideally, your report should contain all the major sections provided in this report template.  
-
-If you do not need subsection simply delete this subsection from the report.
-
-
-
+Because prices change with the season and each flight appears in many searches, all models are trained on earlier searches and tested on later ones, never on a random split. Each model is compared with a simple baseline (the median fare, and ``always buy now''), and the practical value of the classifier is measured as the average amount of money a traveler would save by following its advice instead of always buying immediately. Linear models were chosen on purpose: their coefficients show how each feature, such as the number of days before departure or the airline, changes the price and the chance of a price drop, which makes the recommendations easy to explain.
 
 %-------------------------------------------------
 \section{Related Work}
 %-------------------------------------------------
 
-\noindent\textit{Recommended length: 1/2 to 1 pages.}\vspace{1cm}
+Previous work on airfare prediction falls into two groups: systems that decide \emph{when} to buy a ticket, and models that predict the \emph{price} itself.
 
-Related work should be discussed here. This should be a short (1/2 to 1 page) discussion of work (from research papers and articles) that explored similar questions. For example, if you plan to predict COVID-19 from chest X-ray images, discuss previous work that was about a similar project. If the focus of your project is on analyzing the behavior of certain machine learning on a variety of different datasets, and the comparison itself (rather application) is the focus of your paper, discuss other papers that analyzed different algorithms.
+\paragraph{Deciding when to buy.} Etzioni et al.~\cite{etzioni2003buy} were among the first to apply data mining to airfares. More than 12,000 fare observations were collected over a 41-day period, and several learning methods were combined into a system that advised, for each observation, whether to buy or wait. In simulation, following its advice saved passengers money compared with buying immediately. Groves and Gini~\cite{groves2013agent} later built an agent that decides each day whether to buy a ticket, using price quotes collected for the study, and showed that buying as early as possible is often not the cheapest option. These studies framed the problem in the same way as the classification task in this project, and both measured success by the money saved, not only by prediction accuracy. Their main limitation is the data: the fares were collected by the authors for a few routes and a short period, which makes the results hard to reproduce or to compare.
 
+\paragraph{Predicting the price.} Tziridis et al.~\cite{tziridis2017airfare} treated airfare prediction as a regression problem and compared eight machine learning models to find which predicts ticket prices best. Comparing many models shows which kinds of algorithms fit fare data well, but this study addressed only the price, not the decision of when to buy.
 
-\vspace{0.5 cm}
-
-\noindent\textit{Instructions: For this section }\vspace{1cm}
-
-You should find existing papers/literature, group them into categories based on their approaches, and discuss their strengths and weaknesses, as well as how they are similar to and differ from your work. In your opinion, which approaches were clever/good? What is the state of-the-art? You should aim to have at least 5 references in the related work. Include previous attempts by others at your problem, previous technical methods, or previous learning algorithms. Google Scholar is very useful for this: https://scholar.google.com/ (you
-can click “cite” and it generates MLA, APA, BibTeX, etc.). Pay attention on the process citing the paper.
-
-
-
+\paragraph{This project.} Compared with these studies, this project addresses both tasks on the same data: a regression model predicts the fare, and a classifier predicts whether the same flight will be cheaper within a week, with the money saved as a practical measure of its value. It uses a large public dataset of 2022 Expedia searches, so the results can be reproduced, and it evaluates all models on later searches than those used for training, which matches how such a model would be used in practice. Only linear models are used, so the effect of each feature on the price and on the chance of a price drop can be read directly from the coefficients, at the cost of the flexibility of the more complex models compared by Tziridis et al.~\cite{tziridis2017airfare}.
 
 
 %-------------------------------------------------
 \section{Proposed Method}
 %-------------------------------------------------
 
-\noindent\textit{Recommended length: 1 to 2 pages.}\vspace{1cm}
+The question ``buy now or wait?'' was framed as two supervised learning problems on the same searches. In both, the input is one flight search, described by the features in Section~\ref{sec:experiments}: days until departure, travel time, route, calendar features, flags for nonstop, basic economy, and seat availability, and the airline. In the first problem, a regression model outputs the predicted total fare in USD. In the second, a classification model outputs the probability that the same flight will be cheaper within the next 7 days, and recommends ``wait'' (1) or ``buy now'' (0). Only linear models were used, so that each coefficient can be read as the effect of one feature on the price or on the chance of a price drop.
 
-Describe the method(s) you are proposing, developing, or using. Most students will not propose new or modified machine learning methods or algorithms. In this case, describe how the main algorithms you are using work. This may include mathematical details.
+\subsection{Regression: linear and Ridge regression}
+
+Linear regression predicts the fare as a weighted sum of the features,
+$$\hat{y}_i = w_0 + \mathbf{w}^\top \mathbf{x}_i,$$
+where the intercept $w_0$ and the weights $\mathbf{w}$ are chosen to minimize the mean squared error on the training data,
+$$J(\mathbf{w}) = \frac{1}{n}\sum_{i=1}^{n}\left(y_i - \hat{y}_i\right)^2.$$
+When $\mathbf{X}^\top\mathbf{X}$ is invertible, the solution is $\mathbf{w} = (\mathbf{X}^\top\mathbf{X})^{-1}\mathbf{X}^\top\mathbf{y}$. In this data, it is not: because one-hot encoding creates one column per category, the columns of each categorical feature always sum to 1, exactly like the intercept. The predictions are still well defined, but the individual coefficients are not unique.
+
+Ridge regression adds an $L_2$ penalty on the weights (not on the intercept):
+$$J_{\text{ridge}}(\mathbf{w}) = \sum_{i=1}^{n}\left(y_i - \hat{y}_i\right)^2 + \alpha \lVert \mathbf{w} \rVert_2^2,$$
+with solution $\mathbf{w} = (\mathbf{X}^\top\mathbf{X} + \alpha\mathbf{I})^{-1}\mathbf{X}^\top\mathbf{y}$. The penalty shrinks the weights toward zero, which reduces variance and makes the solution unique even with collinear columns, so the coefficients are interpreted from Ridge. The strength $\alpha$ is a hyperparameter: a larger $\alpha$ gives smaller weights and a simpler model. Because all numeric features are standardized, the penalty treats them equally, and their coefficients can be compared.
+
+\paragraph{Log-transformed target.} Fares are right-skewed, and their spread grows with the price level. Both models were therefore also fitted to $z = \log(1 + y)$, and their predictions were converted back to dollars with $\hat{y} = e^{\hat{z}} - 1$, so that all errors are reported in USD. On the log scale, the effects become multiplicative: a coefficient $w_j$ means that a one-unit increase in feature $j$ (one standard deviation, for the standardized numeric features) multiplies the predicted fare by about $e^{w_j}$, which fits prices better than a fixed dollar change. Because $\hat{z}$ estimates the average log fare, the back-transformed prediction is closer to a typical (median) fare than to the mean, so it can underestimate the most expensive tickets.
+
+\subsection{Classification: logistic regression}
+
+Logistic regression models the probability of a price drop with the sigmoid function,
+$$P(\text{wait} = 1 \mid \mathbf{x}) = \sigma(w_0 + \mathbf{w}^\top\mathbf{x}) = \frac{1}{1 + e^{-(w_0 + \mathbf{w}^\top\mathbf{x})}},$$
+and ``wait'' is recommended when this probability is at least 0.5. The weights are chosen to minimize the regularized cross-entropy (log) loss,
+$$J(\mathbf{w}) = \frac{1}{2}\lVert\mathbf{w}\rVert_2^2 + C\sum_{i=1}^{n} c_{y_i}\Big[-y_i \log p_i - (1 - y_i)\log(1 - p_i)\Big],$$
+where $p_i$ is the predicted probability for search $i$ and $C$ is the inverse of the regularization strength (a smaller $C$ means stronger regularization). Only 34.9\% of searches are labeled ``wait'', so a model trained on the unweighted loss would favor ``buy now''. Balanced class weights, $c_k = n / (2 n_k)$, where $n_k$ is the number of training searches in class $k$, were therefore used, so that errors on both classes count equally in total. A coefficient $w_j$ is a change in the log-odds of a price drop: a one-unit increase in feature $j$ (one standard deviation, for the standardized numeric features) multiplies the odds of ``wait'' by $e^{w_j}$.
+
+\subsection{Baselines}
+
+Each model was compared with a baseline that ignores the features. For regression, the baseline always predicts the median training fare. For classification, it always predicts the majority class, ``buy now'', which corresponds to the common advice to buy a ticket as soon as possible. A model is only considered useful if it clearly beats these baselines.
+
+\subsection{Pipeline and model selection}
+
+Following the course's pipeline structure, preprocessing and model were combined in a single scikit-learn \texttt{Pipeline}. A \texttt{ColumnTransformer} applies median imputation and standardization to the numeric features, most-frequent imputation and one-hot encoding to the categorical features, and a token count to the airline names, which creates one 0/1 indicator per airline. Because the whole pipeline is refitted in every training fold, the medians, means, standard deviations, and categories are always learned from training data only.
+
+Because random $k$-fold cross-validation would train on future searches, the hyperparameters were tuned with \texttt{GridSearchCV} and five-fold time-series cross-validation (\texttt{TimeSeriesSplit}). In each fold, the model is trained on all earlier searches and validated on the following weeks, with a gap of at least 8 days between them, because each label depends on prices up to 7 days ahead. Ridge was tuned over $\alpha \in \{0.1, 1, 10, 100, 1000, 10000\}$, selecting the value with the lowest mean validation MAE, and logistic regression over $C \in \{0.0001, 0.01, 1\}$, selecting the value with the highest mean validation $F_1$ score. Finally, the selected models were refitted on the full training set and evaluated once on the test set.
 
 
-\vspace{0.5 cm}
-
-\noindent\textit{Instructions: For this section }\vspace{1cm}
-
-Describe your learning algorithms, proposed algorithm(s), or theoretical proof(s). Make sure to include relevant mathematical notation if any. It is okay to use formulas or conceptual understanding from the lecture notes. For each algorithm, give a short
-description (max. 1 paragraph) of how it works. Again, I am looking for your understanding of how these machine learning algorithms works.
 
 %-------------------------------------------------
 \section{Experiments}
 %-------------------------------------------------
 
-\noindent\textit{Recommended length: 1/2 to 1 pages.}\vspace{1cm}
-
-Describe the experiments you performed to address specific questions. This includes information about the dataset and software, which are listed as subsections below. Please do not remove these subsections.
+\label{sec:experiments}
 
 \subsection{Dataset}
 
-Briefly describe your dataset in a separate subsection. Describe your dataset: how many training/validation/test examples do you have?  where you obtained your dataset from. Depending on available space, show some examples from your dataset. You should also talk about the features you used. If you extracted features
-using dimensionality reduction or feature extraction techniques; make sure to talk about it. Try to include examples of your data in the report (e.g. include an image, show a waveform, schematic diagram etc.).
-
-
-Table \ref{tab:some-table} shows an example for formatting a table.
+The Flight Prices dataset from Kaggle~\cite{flightprices} was used. It contains one-way itineraries found on Expedia between April 16 and October 5, 2022, for flights departing from 16 major U.S. airports. Each row is one search: one itinerary (identified by \texttt{legId}) offered at a given total fare on a given search date. The full file has about 82 million rows (31~GB). A random sample would keep only a few searches of each flight, which would make it impossible to follow a flight's price over time, so every search for six routes (Table~\ref{tab:routes}) was extracted with DuckDB instead. The routes were chosen to have many searches per flight, a mix of short and long distances, and six different origin airports. The subset contains 3,479,806 searches of 213,972 flights, each observed on about 16 search dates.
 
 \begin{table}
 \begin{center}
-\begin{tabular}{|l|c|}
+\begin{tabular}{|l|r|r|}
 \hline
-Method & Accuracy \\
+Route & Avg.\ distance (mi) & Searches \\
 \hline\hline
-Method 1 & $70 \pm 3$ \% \\
- Method 2 & $76 \pm 3$ \% \\
+BOS $\rightarrow$ LGA & 409 & 483,784 \\
+ORD $\rightarrow$ LGA & 764 & 546,060 \\
+CLT $\rightarrow$ ORD & 973 & 448,594 \\
+DFW $\rightarrow$ LAX & 1,494 & 612,390 \\
+ATL $\rightarrow$ LAX & 2,145 & 709,809 \\
+LAX $\rightarrow$ BOS & 2,711 & 679,169 \\
 \hline
 \end{tabular}
 \end{center}
-\label{tab:some-table}
-\caption{This is an example of a table.}
+\caption{The six routes used in this project.}
+\label{tab:routes}
 \end{table}
 
-\vspace{0.5 cm}
+\paragraph{Targets.} The regression target is the total fare in USD. Because it is strongly right-skewed (median 262.58, maximum 4,923.60~USD, skewness 2.42), the log of the fare was also modeled, which reduces the skewness to $-0.25$. The classification target \texttt{wait} is 1 if the same flight is offered at a lower total fare in any search 1 to 7 days later, and 0 (``buy now'') otherwise. Searches from the last 7 days of collection were dropped, because the week after them is not observed. This left 3,339,506 labeled searches, 34.9\% of them labeled ``wait''. For another 4.2\%, the flight departed more than 7 days later but was never searched again within 7 days, so a price drop could have been missed. These uncertain labels were removed from the classification data.
 
-\noindent\textit{Instructions: For this section }\vspace{1cm}
+\paragraph{Training and test sets.} Because each flight is searched many times and prices change over time, the data was split by search date instead of at random. The training set contains the 2,653,298 searches before August 25, 2022, and the test set the 572,454 searches from September 1 (2,538,006 and 552,430 for classification). The 7-day gap ensures that no training label is computed from test-period prices. For model selection, five-fold time-series cross-validation was used within the training set: each fold validates on about three weeks of later searches and starts at least 8 days after its training data ends. The test period is cheaper than the training period (mean fare 249.62 vs.\ 300.39~USD) and has fewer price drops (28.5\% vs.\ 38.5\% ``wait''), so the models are evaluated under a seasonal distribution shift.
 
-Is there any pre-processing you did? What about normalization or data augmentation? Data Visualizations: are very important as they are the quickest way to know the data and the patterns — if they even exist or not. Your data may have thousands of features and even more instances. It is not possible to analyze the numeric data for all of them. Basically we are visualizing the data through different graph like (word cloud, bar,histogram, circle, box plot etc) based on the requirement of the data set. At the end, explain the produced graph in precise way with respect to the context.
+\paragraph{Features and preprocessing.} The following features were engineered: days until departure (1 to 60) and its square; travel time in minutes; the route; the day of the week of the flight and of the search; the month of the flight; nonstop and basic economy flags; two seat flags (1--3 seats left, and seat count not reported), used because the raw seat count is capped at 7 and 9; and one indicator per airline, obtained by splitting the airline names of each flight segment. The classifier also uses the current fare, which is known at search time. The total travel distance was dropped (9.6\% missing, impossible values, and largely determined by the route), as were the origin and destination airports (redundant with the route), the flight identifier, and the future minimum price, which was used only to build the label. In a scikit-learn pipeline fitted only on training data, numeric features are imputed with the median and standardized, and categorical features are one-hot encoded.
 
+Figure~\ref{fig:days} shows why days until departure needs a non-linear term. The average fare is highest one day before departure (about 348~USD), drops in steps near 7 and 14 days, consistent with advance-purchase rules, and is lowest around 45 days. The share of ``wait'' labels is close to 0 one day before departure and peaks at about 43\% around 20 to 23 days.
+
+\begin{figure*}
+\begin{center}
+\includegraphics[width=0.75\textwidth]{figures/days_vs_targets.pdf}
+\end{center}
+\caption{Average fare (left axis) and share of searches labeled ``wait'' (right axis) by days until departure.}
+\label{fig:days}
+\end{figure*}
 
 
 
 \subsection{Software}
 
-Briefly list (and cite) software (architecture, platform )you used. 
+All the analysis was done in Python 3.14 in Jupyter notebooks. The six routes were extracted from the 31~GB file with DuckDB 2.0~\cite{raasveldt2019duckdb}, which queries a CSV file without loading it into memory. The data was prepared with pandas 3.0~\cite{mckinney2010pandas} and NumPy 2.4~\cite{harris2020numpy}. The preprocessing pipelines, models, cross-validation, and grid searches were implemented with scikit-learn 1.9~\cite{pedregosa2011scikit}, and the final pipelines were saved with joblib. The figures were made with Matplotlib 3.11~\cite{hunter2007matplotlib}. The code is available at \url{https://github.com/anitaroese/flight-price-prediction}.
 
 \subsection{Hardware}
 
-If relevant, list hardware resources you used.
-
-
-
-
-
-
-
-
-
+ All experiments were run on a laptop with an Intel Core i7-1255U processor and 16~GB of RAM, running Windows 11. No GPU was used. Because the data does not fit comfortably in memory as a whole, only the selected routes were loaded. 
 
 
 
@@ -201,52 +190,179 @@ If relevant, list hardware resources you used.
 \section{Results and Discussion}
 %-------------------------------------------------
 
-\noindent\textit{Recommended length: 2 to 3 pages.}\vspace{1cm}
+The regression models are evaluated with the mean absolute error (MAE), the root mean squared error (RMSE), and the coefficient of determination ($R^2$):
+\begin{equation}
+\mathrm{MAE} = \frac{1}{n}\sum_{i=1}^{n} |y_i - \hat{y}_i|, \quad
+\mathrm{RMSE} = \sqrt{\frac{1}{n}\sum_{i=1}^{n} (y_i - \hat{y}_i)^2},
+\end{equation}
+\begin{equation}
+R^2 = 1 - \frac{\sum_i (y_i - \hat{y}_i)^2}{\sum_i (y_i - \bar{y})^2}.
+\end{equation}
+MAE is the primary metric, because it is in dollars and easy to explain to a traveler, and it was used to select the regression model. RMSE penalizes large errors more, and $R^2$ gives the share of the fare variance that is explained.
 
-Describe the results you obtained from the experiments and interpret them.
-Optionally, you could split "Results and Discussion" into two separate
-sections, but it is often easier to present the results and discuss them at the same time. In this section, you will likely want to create several subsections that address your specific research questions. 
+For the classifier, ``wait'' is the positive class. With TP, FP, and FN the numbers of true positives, false positives, and false negatives,
+\begin{equation}
+\mathrm{Precision} = \frac{TP}{TP+FP}, \quad \mathrm{Recall} = \frac{TP}{TP+FN},
+\end{equation}
+\begin{equation}
+F_1 = \frac{2 \cdot \mathrm{Precision} \cdot \mathrm{Recall}}{\mathrm{Precision} + \mathrm{Recall}}.
+\end{equation}
+$F_1$ is the primary metric and was used to select $C$. Accuracy is also reported, but because about two thirds of the searches are labeled ``buy now'', a model that never recommends waiting already reaches a high accuracy. The area under the ROC curve (ROC-AUC) measures how well the predicted probabilities rank searches with a price drop above those without one, independently of the decision threshold and of how common price drops are.
 
+Finally, because the goal is to save money, the classifier is also evaluated by its savings. For a test search $i$ with current fare $p_i$ and lowest fare $m_i$ of the same flight in the following 7 days, the savings of waiting are $s_i = p_i - m_i$, which is negative when the fare only rose, and 0 if no later fare was observed. A strategy that waits on the set $W$ of searches saves on average $\frac{1}{n}\sum_{i \in W} s_i$ per search, compared with always buying now. This is an upper bound, because it assumes that a traveler who waits buys on the cheapest day of the following week.
 
-\vspace{0.5cm}
+\subsection{Fare prediction}
 
-\noindent\textit{Instructions: For this section}\vspace{1cm}
+Table~\ref{tab:reg} compares the regression models. All linear models clearly beat the median baseline, and modeling the log of the fare improves every metric: on the test set, the MAE drops from 84.27 to 70.85~USD and $R^2$ rises from 0.25 to 0.39. The log transformation makes the skewed fare distribution almost symmetric and turns the effects of the features into percentage changes, which suits prices better: a route or an airline changes the fare by a proportion, not by a fixed amount. Although the back-transformed predictions can underestimate the most expensive tickets (Section~3.1), which mainly affects RMSE, the test RMSE also decreased (from 110.14 to 99.08~USD).
 
-Before you list your results, make sure to list and explain what your primary metrics are: accuracy, precision, AUC, etc. Provide equations for the metrics if necessary. For results, you want to have a mixture of tables and plots. If you are solving a classification
-problem, you should include a confusion matrix or AUC/AUPRC curves. Include performance metrics such as precision, recall, and accuracy. For regression problems, state the average error. You should have both quantitative and qualitative results. Explain whether you think you have over fit to your training set and what, if anything, you
-did to mitigate that. Make sure to discuss the figures/tables in your main text throughout this section. Your plots should include legends, axis labels, and have font sizes that are legible when printed.
+\begin{table}
+\begin{center}
+\small
+\begin{tabular}{|l|r|r|r|r|}
+\hline
+Model & CV MAE & MAE & RMSE & $R^2$ \\
+\hline\hline
+Dummy (median) & 134.85 & 104.29 & 128.83 & $-0.03$ \\
+Linear (raw) & 89.22 & 84.27 & 110.14 & 0.25 \\
+Linear (log) & 82.46 & 70.85 & 99.08 & 0.39 \\
+Ridge (log) & \textbf{82.23} & \textbf{70.81} & \textbf{98.99} & \textbf{0.39} \\
+\hline
+\end{tabular}
+\end{center}
+\caption{Fare prediction: mean validation MAE over the five cross-validation folds, and MAE, RMSE (USD), and $R^2$ on the test set. Ridge (log) uses $\alpha = 1000$.}
+\label{tab:reg}
+\end{table}
+
+Ridge regression, selected with $\alpha = 1000$, is practically identical to ordinary least squares (validation MAE 82.23 vs.\ 82.46~USD); with the raw target, the best Ridge model ($\alpha = 10{,}000$) reached a validation MAE of 87.60~USD. Regularization helps little because the model has only about 45 features and is fitted on more than 2.6 million searches, so the coefficients are estimated precisely without a penalty.
+
+\paragraph{Overfitting.} The training MAE of the final model (73.12~USD) is close to its validation MAE (82.23) and even higher than its test MAE (70.81), so the model does not overfit. The training $R^2$ (0.55) is higher than the test $R^2$ (0.39), but this is explained by the seasonal shift rather than by overfitting: September fares are lower and less spread out (the RMSE of the median baseline falls from 173.49~USD in cross-validation to 128.83~USD on the test set), and $R^2$ compares the errors with the variance of the fares, so the same error leads to a lower $R^2$ when the variance is smaller. The remaining error is therefore mainly bias: a linear model with these features cannot capture all of the pricing, such as the large fare differences between itineraries of the same route and day, or how airlines react to demand.
+
+Figure~\ref{fig:reg} shows the predicted against the actual test fares. The points follow the diagonal, but the predictions are pulled toward the middle: the cheapest fares (below about 150~USD) are overestimated, and the most expensive ones (above about 450~USD) are underestimated. The vertical stripes show that many searches share exactly the same fare, since airlines sell tickets at a limited set of price levels, while the model gives them a wide range of predictions. The features therefore cannot tell which price level an itinerary will be offered at, which is the main source of the remaining error.
+
+\begin{figure}
+\begin{center}
+\includegraphics[width=\linewidth]{figures/reg_actual_vs_predicted.pdf}
+\end{center}
+\caption{Predicted vs.\ actual fare on the test set for the final model, Ridge (log). The dashed line marks perfect predictions; the axes are limited to 600~USD.}
+\label{fig:reg}
+\end{figure}
+
+\subsection{Price-drop prediction}
+
+Table~\ref{tab:clf} compares the logistic regression with the ``always buy now'' baseline. In cross-validation, the model reaches an $F_1$ of 0.561 and a ROC-AUC of 0.641, while the baseline has an $F_1$ of 0 and an AUC of 0.5. The values $C = 0.01$ and $C = 1$ gave practically the same $F_1$ (0.5608 vs.\ 0.5612), and only the strongest penalty ($C = 0.0001$) lowered it (0.515), so, as for the regression, regularization has little effect. The accuracy of the model is lower than that of the baseline (0.66 vs.\ 0.72 on the test set). This is expected: the balanced class weights make the model recommend waiting more often, which catches more price drops at the cost of more false alarms, while the baseline reaches its accuracy only by never predicting a drop. Accuracy is therefore not used to compare the two.
+
+\begin{table}
+\begin{center}
+\small
+\begin{tabular}{|l|r|r|r|r|r|}
+\hline
+ & Acc. & Prec. & Rec. & $F_1$ & AUC \\
+\hline\hline
+\multicolumn{6}{|l|}{\textit{Cross-validation}} \\
+Dummy & 0.609 & 0 & 0 & 0 & 0.500 \\
+Logistic & 0.573 & 0.472 & 0.709 & 0.561 & 0.641 \\
+\hline
+\multicolumn{6}{|l|}{\textit{Training set}} \\
+Logistic & 0.632 & 0.518 & 0.612 & 0.561 & 0.676 \\
+\hline
+\multicolumn{6}{|l|}{\textit{Test set}} \\
+Dummy & 0.715 & 0 & 0 & 0 & 0.500 \\
+Logistic & 0.662 & 0.415 & 0.450 & 0.431 & 0.672 \\
+\hline
+\end{tabular}
+\end{center}
+\caption{Price-drop prediction (positive class: ``wait''). Dummy always predicts ``buy now''; logistic regression uses $C = 1$ and balanced class weights.}
+\label{tab:clf}
+\end{table}
+
+\paragraph{Overfitting.} The ROC-AUC is almost the same on the training and test sets (0.676 vs.\ 0.672), so the model ranks new searches as well as the training searches and does not overfit. However, $F_1$ drops from 0.561 to 0.431 and recall from 0.612 to 0.450. This is again explained by the seasonal shift: price drops are less common in the test period (28.5\% vs.\ 38.5\%), and precision, recall, and $F_1$ depend on how common the positive class is, while ROC-AUC does not.
+
+Figure~\ref{fig:clf} shows the confusion matrix and the ROC curve on the test set. The model recommends waiting for 170,640 of the 552,430 test searches (30.9\%), close to the real share of price drops (28.5\%). Of these recommendations, 70,740 are correct (precision 0.415), which is about 1.5 times the precision of a random guess (0.285). The model detects 45\% of all price drops. The ROC curve lies above the diagonal over its whole range, but an AUC of 0.67 shows that the signal is modest, in line with the weak correlations between each feature and the label found in the exploratory analysis ($|r| \le 0.11$).
+
+\begin{figure*}
+\begin{center}
+\includegraphics[width=0.85\textwidth]{figures/clf_confusion_roc.pdf}
+\end{center}
+\caption{Confusion matrix (left) and ROC curve (right) of the logistic regression on the test set.}
+\label{fig:clf}
+\end{figure*}
+
+\subsection{Savings}
+
+Whether such a classifier is useful depends on the money involved, which is shown in Table~\ref{tab:savings} and Figure~\ref{fig:savings}. Following the model saves an average of 5.95~USD per test search, or 2.40\% of the total fares. To check that this is due to the model and not simply to waiting, it is compared with a strategy that waits on randomly chosen searches, at the same rate as the model: this saves only 2.52~USD per search, so the model saves about 2.4 times as much. With perfect foresight, waiting exactly when the price drops, the savings would be 14.08~USD per search, so the model captures about 42\% of the possible savings.
+
+\begin{table}
+\begin{center}
+\small
+\begin{tabular}{|l|r|r|}
+\hline
+Strategy & USD per search & \% of fares \\
+\hline\hline
+Always buy now & 0.00 & 0.00 \\
+Random waiting & 2.52 & 1.02 \\
+Model & \textbf{5.95} & \textbf{2.40} \\
+Perfect foresight & 14.08 & 5.68 \\
+\hline
+\end{tabular}
+\end{center}
+\caption{Average savings per test search compared with always buying now (upper bound). Random waiting waits on as many searches as the model, chosen at random.}
+\label{tab:savings}
+\end{table}
+
+\begin{figure}
+\begin{center}
+\includegraphics[width=\linewidth]{figures/savings.pdf}
+\end{center}
+\caption{Average savings per test search for each strategy.}
+\label{fig:savings}
+\end{figure}
+
+The model saves money despite a precision of only 0.415 because the costs and gains are not symmetric. The 70,740 correct ``wait'' recommendations save an average of 56.38~USD each. Of the 99,900 false alarms, 83\% cost nothing, because the price did not change (or no later price was observed), and only 16,589 end with a higher price, at an average extra cost of 42.14~USD. The total gains (3.99 million USD) are therefore almost six times the total losses (0.70 million USD), for a net saving of 19.27~USD per ``wait'' recommendation.
+
+\subsection{Interpretation of the coefficients}
+
+Because both models are linear, their coefficients show which features drive the predictions (Figures~\ref{fig:coefreg} and~\ref{fig:coefclf}). Numeric features are standardized, so their coefficients correspond to a one-standard-deviation increase; for one-hot encoded categories, a coefficient is only meaningful compared with the other categories of the same feature.
+
+\begin{figure}
+\begin{center}
+\includegraphics[width=\linewidth]{figures/coef_regression.pdf}
+\end{center}
+\caption{The 15 largest coefficients of the fare model, Ridge (log), shown as the percentage change in the predicted fare, $(e^{w}-1) \times 100$.}
+\label{fig:coefreg}
+\end{figure}
+
+For the fare, the largest effects come from the route and the airline. Long routes such as LAX$\rightarrow$BOS (+56\%) and ATL$\rightarrow$LAX (+44\%) are much more expensive than the short BOS$\rightarrow$LGA (-42\%) and ORD$\rightarrow$LGA (-27\%) routes. Low-cost airlines lower the predicted fare (Frontier -32\%, Spirit -22\%, JetBlue -13\%), while Alaska (+20\%), Delta (+14\%), and United (+13\%) raise it. Flights in June are about 16\% more expensive and flights in September about 12\% cheaper, the seasonal pattern seen in the data, and Sunday flights cost about 15\% more, while Tuesday flights cost about 12\% less. The largest coefficient belongs to Cape Air (+100\%), a small regional airline that is expected to appear in few itineraries, so this estimate may be based on little data and should be interpreted with caution.
+
+\begin{figure}
+\begin{center}
+\includegraphics[width=\linewidth]{figures/coef_classification.pdf}
+\end{center}
+\caption{The 15 largest coefficients of the price-drop model (logistic regression). Positive values increase the odds of ``wait''.}
+\label{fig:coefclf}
+\end{figure}
+
+For price drops, the strongest effect is the number of days until departure. Its linear term increases the odds of a drop (odds ratio $e^{w} = 4.16$), while its square decreases them (0.28), which together describe the inverted U of Figure~\ref{fig:days}: price drops are rare just before departure and most likely a few weeks in advance. A higher current fare also makes a drop more likely (odds ratio 1.55 per standard deviation), so expensive tickets are better candidates for waiting; this also explains why the model recommends waiting less often in the cheaper test period. The airline matters too: searches on Spirit (odds ratio 1.79) are more often followed by a price drop, while those on American (0.53), JetBlue (0.57), Sun Country (0.65), and Alaska (0.68) are less often. The route effects are smaller (odds ratios between 0.78 and 1.34).
+
+\subsection{Limitations}
+
+The results have several limitations. First, the savings are an upper bound, because they assume that a traveler who waits buys at the lowest fare of the following week, which cannot be known in advance; they also ignore that a flight may sell out. Second, the data covers only six routes and about five months of 2022, so the models were tested on a single season, and the shift between summer and September already lowered $F_1$; other routes or years may behave differently. Third, only linear models were used, which explain the predictions clearly but cannot capture interactions, for example a lead-time effect that differs by airline, unless they are added as features. Finally, the dataset only shows the fares that were searched, not the airlines' pricing rules or the demand for each flight, which limits how much of the fare and of its changes can be predicted.
 
 
 %-------------------------------------------------
 \section{Conclusions}
 %-------------------------------------------------
 
-\noindent\textit{Recommended length: 1/3 to 1/2 page.}\vspace{1cm}
+In this project, flight fares and short-term price drops were predicted with linear models on 3.3 million searches of six U.S. routes, using a temporal split and time-series cross-validation to reproduce how the models would be used in practice. For the fare, Ridge regression on the log of the fare reduced the mean absolute error on the test set by about a third compared with the median baseline (70.81 vs.\ 104.29~USD), and its coefficients confirmed that the route, the airline, the season, and the day of the week set the price level. Predicting a price drop within 7 days proved harder: the logistic regression reached a test ROC-AUC of only 0.67. Even so, its recommendations would save about 5.95~USD per search, 2.4 times as much as waiting at random, because most false alarms cost nothing while correct ``wait'' recommendations save more than 56~USD on average. A modest classifier can therefore still be useful when the costs of its errors are small. Regularization had almost no effect, and the gap between the training and test results was explained by the seasonal shift between summer and September rather than by overfitting.
 
-Describe your conclusions here. If there are any future directions, you can
-describe them here, or you can create a new section for future directions.
+With more time and computational resources, several directions could be explored. First, non-linear models, such as gradient-boosted trees, or interaction features between lead time, route, and airline could capture effects that a linear model misses. Second, using the past price history of each flight, such as how its fare changed in the previous days, would likely improve the price-drop prediction, since earlier work~\cite{etzioni2003buy,groves2013agent} relied on such trends. Third, the models should be tested on more routes and on a full year, so that every season appears in the training data. Finally, the savings were estimated as an upper bound; a realistic evaluation would simulate a traveler who decides again every day and buys before the flight sells out.
 
-
-
-
-\vspace{0.5cm}
-
-\noindent\textit{Instructions: For this section}\vspace{1cm}
-
-Summarize your report and reiterate key points. For future work, if you had more time, more team members, or more computational resources, what would you explore? Provide some suggestions and comments.
 
 
 %-------------------------------------------------
 \section{Acknowledgements}
 %-------------------------------------------------
 
-\noindent\textit{Recommended length: 2-4 sentences.}\vspace{1cm}
-
-List acknowledgements if any. For example, if someone provided you a dataset, or
-you used someone else's resources, this is a good place to acknowledge
-the help or support you received.
-
-
+The Flight Prices dataset was collected from Expedia and made available on Kaggle by Dilwong~\cite{flightprices}. The structure of the modeling pipelines followed the course materials of DTSC 3070, and the author thanks Dr.\ Nawa Raj Pokhrel for his guidance throughout the course.
 
 
 {\small
