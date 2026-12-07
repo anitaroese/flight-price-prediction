@@ -1,0 +1,63 @@
+SLIDE 1
+Hi everyone, I'm Anita. My project is called "Buy Now or Wait?". It's about a question that everyone who has booked a flight has asked themselves: should I buy this ticket right now, or should I wait because the price might go down?
+
+SLIDE 2
+Airlines change their fares all the time. The price depends on demand, on how many seats are left, and on how close the flight is. But as a traveler, you only see today's price. If you buy too early, you might overpay when the fare drops later. If you wait too long, prices usually go up as the flight gets closer. The usual advice, like "book six weeks ahead", is very general and ignores the specific flight you're looking at.
+
+So I split the decision into two questions. First: how much will this flight cost? That's a regression problem. Second: will this same flight be cheaper at some point in the next seven days? That's a classification problem, and the answer is either "wait" or "buy now". I only used linear models, because they let me explain why the model makes each prediction.
+
+SLIDE 3
+The data comes from the Flight Prices dataset on Kaggle. It has 82 million flight searches from Expedia, from April to October 2022, and the file is 31 gigabytes. That's too big to load into memory, so I used DuckDB, which can query the file directly.
+
+If I had taken a random sample, I would have lost the price history of each flight. So instead I kept every search for six routes, from short ones like Boston to LaGuardia to long ones like Los Angeles to Boston. That gave me 3.5 million searches, and each flight was searched on about 16 different days.
+
+For the label, a search is "wait" if the same flight shows up cheaper in a search one to seven days later. About 35% of the searches are "wait".
+
+SLIDE 4
+This plot shows why timing matters. The blue line is the average fare by days until departure. Fares are highest one day before the flight, and lowest around 45 days before. The orange line is the share of searches labeled "wait". It's almost zero at the last minute, because prices rarely drop right before a flight, and it peaks around three weeks before departure.
+
+Both lines are curves, not straight lines. So I also added the square of the days as a feature, which lets a linear model follow a curve.
+
+SLIDE 5
+Each search is described by these features: the days until departure and its square, the travel time, the route, the day of the week, the month, whether it's nonstop or basic economy, how many seats are left, and the airline. The classifier also gets the current fare, because the traveler can see it. Everything runs in a scikit-learn pipeline, and each model is compared with a simple baseline.
+
+The most important decision is on the right. Prices change over time, and the label looks seven days into the future. With a random split, the model would learn from future prices, which is data leakage. So I trained on searches before August 25th, left a seven-day gap, and tested on searches from September. I also tuned the hyperparameters with time-series cross-validation, again with a gap between training and validation.
+
+SLIDE 6
+Here are the results for predicting the fare. The best model is Ridge regression on the log of the fare. On the test set, it's off by about 71 dollars on average, compared with 104 dollars for the baseline that always guesses the median. So the error goes down by about a third.
+
+Using the log of the fare helps, because routes and airlines change prices by a percentage, not by a fixed amount. Ridge and plain linear regression are almost the same, because there are millions of rows and only about 45 features. And the model doesn't overfit: the training error is about the same.
+
+In the plot, the predictions follow the red line, but they're pulled toward the middle. The vertical stripes are fares sold at fixed price levels, and the features can't tell those apart.
+
+SLIDE 7
+Predicting a price drop is much harder. Look at accuracy first: the baseline that always says "buy now" has higher accuracy than my model. But that's only because most searches are "buy now". The baseline never catches a single price drop.
+
+My logistic regression has an AUC of 0.67. That means it's clearly better than chance, but far from perfect. About 41% of its "wait" recommendations are correct. The AUC is the same on the training data, so it isn't overfitting.
+
+So the real question is: is a model this modest good enough to save people money?
+
+SLIDE 8
+And the answer is yes. If a traveler follows the model's advice, they save about six dollars per search compared with always buying right away.
+
+To check that this comes from the model and not just from waiting, I compared it with waiting on random searches just as often. That only saves two dollars and fifty cents. So the model saves 2.4 times as much, and it gets 42% of what someone with perfect knowledge of the future would save.
+
+Why does it work? Because most of its mistakes are free. When the model says "wait" and the price doesn't drop, 83% of the time the price just stays the same. A correct "wait" saves 56 dollars on average.
+
+One caveat: this is an upper bound, because it assumes the traveler buys on the cheapest day of the next week.
+
+SLIDE 9
+Because the models are linear, we can see what drives each prediction. On the left is the fare model. The route and the airline set the price level. For example, Los Angeles to Boston is 56% more expensive, and Frontier is 32% cheaper. June flights are also more expensive.
+
+On the right is the price-drop model. The days until departure and its square work together to make the curve we saw earlier, and expensive tickets are more likely to get cheaper. Some airlines, like Spirit, drop their prices more often.
+
+SLIDE 10
+This project has some limitations. The savings are an upper bound. The data only covers six routes and one season, and the shift from summer to September already made the classifier worse. And linear models can't capture interactions, for example if the timing effect is different for each airline.
+
+With more time, I would add each flight's recent price history, try non-linear models, use a full year of data, and simulate a traveler who decides again every day.
+
+SLIDE 11
+To sum up: fares can be predicted to within about 71 dollars, mainly from the route, the airline, and the season. Price drops are much harder to predict. But following the model still saves money, 2.4 times more than waiting at random, because its mistakes are usually cheap. So even a modest model can be useful.
+
+Thank you! I'm happy to take any questions.
+
